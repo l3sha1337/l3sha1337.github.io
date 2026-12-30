@@ -1,0 +1,8 @@
+node_modules/
+package.json
+package-lock.json
+assets/Poco.png
+assets/Ubuntu.png
+assets/pc-rig.svg
+assets/phone-rom.svg
+assets/linux-ai.svg

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L3SHA1337 
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #030306; color: #f4f4f6; font-family: 'Inter', -apple-system, sans-serif; overflow-x: hidden; }
+  canvas#webgl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+  .cursor-glow {
+    position: fixed; width: 420px; height: 420px; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(217,119,87,0.22), rgba(88,166,255,0.22), rgba(168,85,247,0.22), rgba(217,119,87,0.22));
+    filter: blur(70px); pointer-events: none; transform: translate(-50%, -50%); z-index: 1;
+    animation: spinHue 8s linear infinite;
+  }
+  @keyframes spinHue { 100% { filter: blur(70px) hue-rotate(360deg); } }
+
+  nav {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 20px; padding: 11px 26px; border-radius: 99px;
+    background: rgba(16, 16, 24, 0.5); backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  nav a { color: #cbd5e1; text-decoration: none; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; transition: 0.25s; }
+  nav a:hover { color: #fff; text-shadow: 0 0 14px rgba(255,255,255,0.8); }
+
+  .hud-toggle {
+    position: fixed; right: 20px; bottom: 20px; z-index: 25;
+    padding: 11px 18px; border-radius: 99px;
+    background: rgba(18, 18, 28, 0.65); backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.25);
+    transition: 0.25s;
+  }
+  .hud-toggle:hover { border-color: #d97757; box-shadow: 0 0 25px rgba(217,119,87,0.45); }
+  .hud-panel {
+    position: fixed; right: 20px; bottom: 70px; z-index: 24; width: 280px;
+    max-height: 78vh; overflow-y: auto; padding: 18px; border-radius: 24px;
+    background: rgba(15, 15, 22, 0.75); backdrop-filter: blur(30px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.25);
+    display: flex; flex-direction: column; gap: 11px;
+    transform: translateY(20px) scale(0.95); opacity: 0; pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hud-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+  .hud-title { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #94a3b8; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #e2e8f0; }
+  .slider-head { display: flex; justify-content: space-between; font-family: monospace; font-size: 10.5px; color: #cbd5e1; }
+  .slider-row input[type=range] { accent-color: #d97757; cursor: pointer; width: 100%; }
+  .shape-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shape-btn {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    color: #cbd5e1; font-size: 11px; padding: 6px 8px; border-radius: 10px;
+    cursor: pointer; font-weight: 600; transition: 0.2s;
+  }
+  .shape-btn:hover, .shape-btn.active { background: rgba(217,119,87,0.25); border-color: #d97757; color: #fff; }
+  .preset-dots { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .p-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; transition: 0.2s; }
+  .p-dot:hover { transform: scale(1.18); border-color: #fff; }
+
+  section {
+    position: relative; z-index: 2; min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 95px 24px; text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 8vw, 7rem); font-weight: 900; letter-spacing: -2px; line-height: 1;
+    background: linear-gradient(120deg, #ffffff 10%, #ff9a76 35%, #58a6ff 65%, #c084fc 90%);
+    background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: shineText 5s linear infinite;
+  }
+  @keyframes shineText { 100% { background-position: 200% center; } }
+  .hero p { margin-top: 18px; font-size: 17px; color: #94a3b8; max-width: 600px; line-height: 1.6; }
+
+  .btn-row { display: flex; gap: 14px; margin-top: 32px; flex-wrap: wrap; justify-content: center; }
+  .mag-btn {
+    padding: 14px 30px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.28);
+    background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03));
+    backdrop-filter: blur(20px); color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: 0.7px;
+    cursor: pointer; text-decoration: none;
+    box-shadow: 0 0 30px rgba(217,119,87,0.3), inset 0 1px 0 rgba(255,255,255,0.4);
+    transition: box-shadow 0.3s;
+  }
+  .mag-btn:hover { box-shadow: 0 0 50px rgba(88,166,255,0.75); }
+
+  .sec-title { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 900; letter-spacing: -1px; }
+  .sec-sub { color: #94a3b8; font-size: 15px; margin-top: 8px; max-width: 580px; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 26px; width: 100%; max-width: 1080px; margin-top: 40px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; width: 100%; max-width: 1080px; margin-top: 40px; }
+
+  .glass-card {
+    position: relative; overflow: hidden;
+    background: rgba(18, 18, 28, 0.48); backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 26px; padding: 26px;
+    text-align: left; transform-style: preserve-3d;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.22);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .glass-card::before {
+    content: ""; position: absolute; inset: -100%;
+    background: conic-gradient(from 0deg, transparent 0%, rgba(255,255,255,0.12) 25%, transparent 50%);
+    animation: cardHolo 8s linear infinite; pointer-events: none;
+  }
+  @keyframes cardHolo { 100% { transform: rotate(360deg); } }
+  .card-img { width: 100%; height: 185px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-family: monospace; font-size: 11px; padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,0.08); color: #58a6ff; border: 1px solid rgba(88,166,255,0.25); }
+  .tag.orange { color: #ff9a76; border-color: rgba(217,119,87,0.35); }
+  .tag.green { color: #6bcb77; border-color: rgba(107,203,119,0.35); }
+  .glass-card h3 { font-size: 21px; color: #fff; font-weight: 800; }
+  .glass-card p { font-size: 13.5px; color: #94a3b8; line-height: 1.6; }
+  .spec-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-family: monospace; font-size: 12px; color: #cbd5e1; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; }
+  .spec-list li span { color: #94a3b8; }
+
+  .floating-render {
+    width: 100%; height: 195px; object-fit: contain;
+    filter: drop-shadow(0 16px 28px rgba(0,0,0,0.75)) drop-shadow(0 0 18px rgba(88,166,255,0.28));
+    transition: transform 0.4s ease;
+  }
+  .glass-card:hover .floating-render { transform: translateY(-6px) scale(1.04); }
+  .hw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0; }
+  .hw-tile {
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .hw-k { font-family: monospace; font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; }
+  .hw-v { font-size: 14px; font-weight: 800; color: #fff; }
+  .hw-bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 4px; }
+  .hw-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #d97757, #58a6ff); }
+
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./libs/three/build/three.module.js",
+    "three/addons/": "./libs/three/examples/jsm/",
+    "gsap": "./libs/gsap/index.js",
+    "gsap/ScrollTrigger": "./libs/gsap/ScrollTrigger.js",
+    "lenis": "./libs/lenis/lenis.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="webgl"></canvas>
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<nav>
+  <a href="#hero" class="nav-link">СТАРТ</a>
+  <a href="#pc" class="nav-link">ПК & LINUX</a>
+  <a href="#phone" class="nav-link">СМАРТФОН & ROM</a>
+  <a href="#github" class="nav-link">GITHUB</a>
+</nav>
+
+<button class="hud-toggle" id="hudToggleBtn">⚙ Настройки 3D</button>
+<aside class="hud-panel" id="hudPanel">
+  <div class="hud-title"><span>3D Scene Studio</span><span style="color:#6bcb77;">144 FPS</span></div>
+  <div class="slider-row"><span class="hud-title" style="font-size:9.5px;">Форма ядра</span>
+    <div class="shape-row">
+      <button class="shape-btn active" onclick="setShape('sphere', this)">Сфера</button>
+      <button class="shape-btn" onclick="setShape('torus', this)">Неон-Тор</button>
+      <button class="shape-btn" onclick="setShape('knot', this)">Узел</button>
+      <button class="shape-btn" onclick="setShape('crystal', this)">Кристалл</button>
+    </div>
+  </div>
+  <div class="slider-row"><div class="slider-head"><span>Свечение (Bloom)</span><span id="valBloom">1.15</span></div><input type="range" id="bloomRange" min="0" max="2.8" step="0.05" value="1.15"></div>
+  <div class="slider-row"><div class="slider-head"><span>Морфинг / Шипы</span><span id="valSpike">0.22</span></div><input type="range" id="spikeRange" min="0" max="0.7" step="0.02" value="0.22"></div>
+  <div class="slider-row"><div class="slider-head"><span>Скорость вращения</span><span id="valSpeed">1.0x</span></div><input type="range" id="speedRange" min="0" max="4" step="0.1" value="1.0"></div>
+  <div class="slider-row"><div class="slider-head"><span>Масштаб ядра</span><span id="valScale">1.0</span></div><input type="range" id="scaleRange" min="0.5" max="1.6" step="0.05" value="1.0"></div>
+  <div class="slider-row"><div class="slider-head"><span>Перламутр</span><span id="valIrid">1.0</span></div><input type="range" id="iridRange" min="0" max="1" step="0.05" value="1.0"></div>
+  <div class="slider-row"><div class="slider-head"><span>Скорость частиц</span><span id="valPart">1.0</span></div><input type="range" id="partRange" min="0" max="5" step="0.2" value="1.0"></div>
+  <div class="slider-row"><span class="hud-title" style="font-size:9.5px;">Палитра переливов</span>
+    <div class="preset-dots">
+      <div class="p-dot" style="background:linear-gradient(135deg,#d97757,#58a6ff);" onclick="setPalette(0xd97757, 0x58a6ff)"></div>
+      <div class="p-dot" style="background:linear-gradient(135deg,#00ff88,#05d9e8);" onclick="setPalette(0x00ff88, 0x05d9e8)"></div>
+      <div class="p-dot" style="background:linear-gradient(135deg,#c084fc,#f43f5e);" onclick="setPalette(0xc084fc, 0xf43f5e)"></div>
+      <div class="p-dot" style="background:linear-gradient(135deg,#38bdf8,#fbbf24);" onclick="setPalette(0x38bdf8, 0xfbbf24)"></div>
+      <div class="p-dot" style="background:linear-gradient(135deg,#ffffff,#64748b);" onclick="setPalette(0xffffff, 0x64748b)"></div>
+    </div>
+  </div>
+  <div class="shape-row" style="margin-top:4px;">
+    <button class="shape-btn" id="wireBtn" onclick="toggleWireframe()">Сетка: ВЫКЛ</button>
+    <button class="shape-btn" onclick="resetScene()">Сбросить</button>
+  </div>
+</aside>
+
+<section class="hero" id="hero">
+  <h1 class="reveal">L3SHA1337</h1>
+  <p class="reveal">Портирую прошивки на Android, ковыряю ядра Linux и пилю нативные фиксы под железо.</p>
+  <div class="btn-row">
+    <a href="https://github.com" target="_blank" class="mag-btn">GITHUB @L3SHA1337</a>
+    <button class="mag-btn" id="magBtn">ТРЯХНУТЬ СФЕРУ</button>
+  </div>
+</section>
+
+<section id="pc">
+  <h2 class="sec-title reveal">Мой ПК и система</h2>
+  <p class="sec-sub reveal">Железо, на котором всё это собирается, тестируется и не тормозит.</p>
+  <div class="grid-2">
+    <div class="glass-card tilt-card">
+      <div class="hw-grid">
+        <div class="hw-tile"><span class="hw-k">Процессор</span><span class="hw-v">i5-14400F</span><span style="font-size:11px;color:#ff9a76;font-family:monospace;">10C / 16T @ 4.7 GHz</span><div class="hw-bar"><div class="hw-fill" style="width:88%;"></div></div></div>
+        <div class="hw-tile"><span class="hw-k">Видеокарта</span><span class="hw-v">RTX 4060</span><span style="font-size:11px;color:#58a6ff;font-family:monospace;">8 GB GDDR6 • Ada</span><div class="hw-bar"><div class="hw-fill" style="width:82%;"></div></div></div>
+        <div class="hw-tile"><span class="hw-k">Оперативная память</span><span class="hw-v">64 GB RAM</span><span style="font-size:11px;color:#6bcb77;font-family:monospace;">Dual-Channel High-Speed</span><div class="hw-bar"><div class="hw-fill" style="width:95%;"></div></div></div>
+        <div class="hw-tile"><span class="hw-k">Накопитель</span><span class="hw-v">1 TB NVMe</span><span style="font-size:11px;color:#c084fc;font-family:monospace;">PCIe Gen4 • ext4</span><div class="hw-bar"><div class="hw-fill" style="width:76%;"></div></div></div>
+      </div>
+      <div class="tag-row"><span class="tag orange">x86_64 RIG</span><span class="tag">144 Hz</span><span class="tag green">64 GB RAM</span></div>
+      <h3>Основной комп</h3>
+      <p>Собрал себе нормальный конфиг, чтобы сборка прошивок и компиляция не занимали вечность, а памяти хватало с запасом на любые задачи.</p>
+      <ul class="spec-list">
+        <li><span>CPU:</span> Intel Core i5-14400F (16 threads @ 4.70 GHz)</li>
+        <li><span>GPU:</span> NVIDIA GeForce RTX 4060</li>
+        <li><span>RAM:</span> 64 GB High-Speed Memory</li>
+        <li><span>SSD:</span> 1 TB NVMe PCIe (ext4)</li>
+      </ul>
+    </div>
+    <div class="glass-card tilt-card">
+      <img src="./assets/Ubuntu_clean.png" class="floating-render" alt="Ubuntu 26.04">
+      <div class="tag-row"><span class="tag green">Linux 7.0.0</span><span class="tag">GNOME 50.1</span><span class="tag orange">C/C++ & NDK</span></div>
+      <h3>Ubuntu 26.04 LTS</h3>
+      <p>Основная система для работы. Свежее ядро 7.0 на Wayland, под рукой все утилиты для распаковки образов и сборки.</p>
+      <ul class="spec-list">
+        <li><span>OS:</span> Ubuntu 26.04.1 LTS (Resolute Raccoon)</li>
+        <li><span>Kernel:</span> 7.0.0-58-generic • Mutter Wayland</li>
+        <li><span>Toolchain:</span> GCC / Clang • Android NDK • Rust</li>
+        <li><span>Kitchen:</span> simg2img • lpunpack • adb • fastboot</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="phone">
+  <h2 class="sec-title reveal">Телефон и прошивки</h2>
+  <p class="sec-sub reveal">Основной девайс, на который делаю порты и допиливаю систему под себя.</p>
+  <div class="grid-2">
+    <div class="glass-card tilt-card">
+      <img src="./assets/Poco_clean.png" class="floating-render" alt="POCO X7 Pro">
+      <div class="tag-row"><span class="tag orange">Android Device</span><span class="tag green">KernelSU</span><span class="tag">A/B Slots</span></div>
+      <h3>POCO X7 Pro (rodin)</h3>
+      <p>На нём гоняю порты OriginOS и ColorOS, настраиваю плавность 120 Гц и проверяю все фиксы вживую.</p>
+      <ul class="spec-list">
+        <li><span>SoC:</span> MediaTek Dimensity 8400-Ultra (4nm)</li>
+        <li><span>ROMs:</span> OriginOS 6 / ColorOS 17 Ports (rodin)</li>
+        <li><span>Root / Security:</span> KernelSU + SELinux Enforcing</li>
+        <li><span>Partitions:</span> Dynamic Super (system / vendor / product)</li>
+        <li><span>Display:</span> 120Hz Smooth Animations & Blur</li>
+      </ul>
+    </div>
+    <div class="glass-card tilt-card">
+      <div class="tag-row"><span class="tag">PORTING LAB</span><span class="tag green">STABLE</span></div>
+      <h3>FOD Gate Native (rodin-originos6-fod-fix)</h3>
+      <p>Мой нативный модуль для POCO X7 Pro на портах OriginOS 6 — чинит оптический сканер отпечатков Jiiov и яркость LHBM без задержек.</p>
+      <ul class="spec-list">
+        <li><span>01.</span> Перехват Binder-вызовов и нормальный триггер LHBM</li>
+        <li><span>02.</span> Свои правила SELinux (sepolicy.cil / .rule)</li>
+        <li><span>03.</span> Работает на KernelSU, APatch и Magisk</li>
+        <li><span>04.</span> Правка vendor и пересборка разделов</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="github">
+  <h2 class="sec-title reveal">GitHub & Проекты</h2>
+  <p class="sec-sub reveal">Мои репы, модули и всякие полезные штуки с GitHub.</p>
+  <div class="grid-3" id="ghGrid">
+    <div class="glass-card tilt-card">
+      <div class="tag-row"><span class="tag orange">Rust + Tauri</span><span class="tag">WebGL</span></div>
+      <h3>rodin-originos6-fod-fix</h3>
+      <p>Нативный фикс сканера отпечатков и LHBM для POCO X7 Pro (rodin) на портах OriginOS 6.</p>
+    </div>
+    <div class="glass-card tilt-card">
+      <div class="tag-row"><span class="tag green">Bash / Python</span><span class="tag">Android</span></div>
+      <h3>Super & Boot Kitchen</h3>
+      <p>Скрипты для быстрой распаковки super/vendor образов и сборки прошивок.</p>
+    </div>
+    <div class="glass-card tilt-card">
+      <div class="tag-row"><span class="tag">Three.js</span><span class="tag orange">GLSL</span></div>
+      <h3>3D Overdrive Web Hub</h3>
+      <p>Этот самый сайт с 3D-сферой, свечением и плавным скроллом.</p>
+    </div>
+  </div>
+</section>
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import Lenis from 'lenis';
+
+  const lenis = new Lenis({ duration: 1.35, smoothWheel: true });
+  function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+  requestAnimationFrame(raf);
+
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const href = link.getAttribute('href');
+      if (href && href.startsWith('#')) {
+        e.preventDefault();
+        lenis.scrollTo(href, { duration: 1.5 });
+      }
+    });
+  });
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const canvas = document.querySelector('#webgl');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 5.5;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.15, 0.65, 0.2);
+  composer.addPass(bloomPass);
+
+  const geo = new THREE.IcosahedronGeometry(1.3, 28);
+  const posAttr = geo.attributes.position;
+  const origPos = new Float32Array(posAttr.array);
+
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0xd97757, emissive: 0x1a0b2e, roughness: 0.12, metalness: 0.85,
+    iridescence: 1.0, iridescenceIOR: 1.45, iridescenceThicknessRange: new Array(100, 400),
+    clearcoat: 1.0, clearcoatRoughness: 0.08
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  scene.add(mesh);
+
+  const rings = [];
+  const ringColors = [0xd97757, 0x58a6ff, 0xc084fc];
+  for (let i = 0; i < 3; i++) {
+    const rGeo = new THREE.TorusGeometry(1.85 + i * 0.32, 0.016, 16, 120);
+    const ring = new THREE.Mesh(rGeo, new THREE.MeshBasicMaterial({ color: ringColors[i] }));
+    ring.rotation.set(i * 0.8, i * 1.1, 0);
+    scene.add(ring);
+    rings.push(ring);
+  }
+
+  const sats = new THREE.Group();
+  const satGeo = new THREE.OctahedronGeometry(0.11, 0);
+  for (let i = 0; i < 14; i++) {
+    const sat = new THREE.Mesh(satGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x58a6ff : 0xff9a76 }));
+    const ang = (i / 14) * Math.PI * 2, rad = 2.6 + (i % 3) * 0.45;
+    sat.position.set(Math.cos(ang) * rad, Math.sin(ang * 2) * 0.9, Math.sin(ang) * rad);
+    sats.add(sat);
+  }
+  scene.add(sats);
+
+  const pGeo = new THREE.BufferGeometry();
+  const pCount = 1100, pArr = new Float32Array(pCount * 3);
+  for (let i = 0; i < pCount * 3; i++) pArr[i] = (Math.random() - 0.5) * 16;
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
+  const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.028, color: 0x8be9fd }));
+  scene.add(particles);
+
+  const light1 = new THREE.PointLight(0xff8c66, 4, 20); light1.position.set(3, 3, 4);
+  const light2 = new THREE.PointLight(0x58a6ff, 4, 20); light2.position.set(-4, -3, 3);
+  const light3 = new THREE.PointLight(0xc084fc, 3, 20); light3.position.set(0, 4, -2);
+  scene.add(light1, light2, light3, new THREE.AmbientLight(0xffffff, 0.3));
+
+  let mouseX = 0, mouseY = 0, spikeAmp = 0.22, spinSpeed = 1.0;
+  const glow = document.getElementById('cursorGlow');
+  window.addEventListener('mousemove', (e) => {
+    mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+
+  let partSpeed = 1.0, activePos = posAttr, activeOrig = origPos;
+  const hudBtn = document.getElementById('hudToggleBtn'), hudPanel = document.getElementById('hudPanel');
+  hudBtn.addEventListener('click', () => {
+    hudPanel.classList.toggle('open');
+    hudBtn.textContent = hudPanel.classList.contains('open') ? '✕ Закрыть' : '⚙ Настройки 3D';
+  });
+  document.getElementById('bloomRange').addEventListener('input', (e) => { bloomPass.strength = parseFloat(e.target.value); document.getElementById('valBloom').textContent = bloomPass.strength.toFixed(2); });
+  document.getElementById('spikeRange').addEventListener('input', (e) => { spikeAmp = parseFloat(e.target.value); document.getElementById('valSpike').textContent = spikeAmp.toFixed(2); });
+  document.getElementById('speedRange').addEventListener('input', (e) => { spinSpeed = parseFloat(e.target.value); document.getElementById('valSpeed').textContent = spinSpeed.toFixed(1) + 'x'; });
+  document.getElementById('scaleRange').addEventListener('input', (e) => { const sc = parseFloat(e.target.value); mesh.scale.set(sc, sc, sc); document.getElementById('valScale').textContent = sc.toFixed(2); });
+  document.getElementById('iridRange').addEventListener('input', (e) => { mat.iridescence = parseFloat(e.target.value); document.getElementById('valIrid').textContent = mat.iridescence.toFixed(2); });
+  document.getElementById('partRange').addEventListener('input', (e) => { partSpeed = parseFloat(e.target.value); document.getElementById('valPart').textContent = partSpeed.toFixed(1); });
+
+  window.setShape = (type, btn) => {
+    document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    let g;
+    if (type === 'torus') g = new THREE.TorusGeometry(1.15, 0.42, 32, 100);
+    else if (type === 'knot') g = new THREE.TorusKnotGeometry(0.95, 0.32, 140, 24);
+    else if (type === 'crystal') g = new THREE.OctahedronGeometry(1.45, 2);
+    else g = new THREE.IcosahedronGeometry(1.3, 28);
+    mesh.geometry.dispose(); mesh.geometry = g;
+    activePos = g.attributes.position;
+    activeOrig = new Float32Array(activePos.array);
+  };
+  window.toggleWireframe = () => { mat.wireframe = !mat.wireframe; document.getElementById('wireBtn').textContent = mat.wireframe ? 'Сетка: ВКЛ' : 'Сетка: ВЫКЛ'; };
+  window.resetScene = () => {
+    bloomPass.strength = 1.15; spikeAmp = 0.22; spinSpeed = 1.0; partSpeed = 1.0;
+    mesh.scale.set(1, 1, 1); mat.iridescence = 1.0; mat.wireframe = false;
+    document.getElementById('bloomRange').value = 1.15; document.getElementById('valBloom').textContent = '1.15';
+    document.getElementById('spikeRange').value = 0.22; document.getElementById('valSpike').textContent = '0.22';
+    document.getElementById('speedRange').value = 1.0; document.getElementById('valSpeed').textContent = '1.0x';
+    document.getElementById('scaleRange').value = 1.0; document.getElementById('valScale').textContent = '1.0';
+    document.getElementById('iridRange').value = 1.0; document.getElementById('valIrid').textContent = '1.0';
+    document.getElementById('partRange').value = 1.0; document.getElementById('valPart').textContent = '1.0';
+    document.getElementById('wireBtn').textContent = 'Сетка: ВЫКЛ';
+  };
+
+  window.setPalette = (c1, c2) => {
+    gsap.to(mat.color, { r: ((c1 >> 16) & 255) / 255, g: ((c1 >> 8) & 255) / 255, b: (c1 & 255) / 255, duration: 0.8 });
+    rings[0].material.color.setHex(c1); rings[1].material.color.setHex(c2);
+    light1.color.setHex(c1); light2.color.setHex(c2);
+  };
+
+  const magBtn = document.getElementById('magBtn');
+  magBtn.addEventListener('mousemove', (e) => {
+    const r = magBtn.getBoundingClientRect();
+    gsap.to(magBtn, { x: (e.clientX - (r.left + r.width / 2)) * 0.35, y: (e.clientY - (r.top + r.height / 2)) * 0.35, duration: 0.3 });
+  });
+  magBtn.addEventListener('mouseleave', () => gsap.to(magBtn, { x: 0, y: 0, duration: 0.5, ease: 'elastic.out(1, 0.3)' }));
+  magBtn.addEventListener('click', () => {
+    gsap.fromTo(bloomPass, { strength: 2.6 }, { strength: parseFloat(document.getElementById('bloomRange').value), duration: 1.2 });
+    gsap.fromTo({ v: 0.8 }, { v: parseFloat(document.getElementById('spikeRange').value), duration: 1.3, onUpdate() { spikeAmp = this.targets()[0].v; } });
+    rings.forEach((r, idx) => gsap.to(r.rotation, { z: r.rotation.z + Math.PI * 2 * (idx % 2 === 0 ? 1 : -1), duration: 1.4, ease: 'power3.out' }));
+  });
+
+  document.querySelectorAll('.tilt-card').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const r = card.getBoundingClientRect();
+      gsap.to(card, { rotateX: ((e.clientY - r.top) / r.height - 0.5) * -16, rotateY: ((e.clientX - r.left) / r.width - 0.5) * 16, duration: 0.3 });
+    });
+    card.addEventListener('mouseleave', () => gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.5 }));
+  });
+
+  gsap.utils.toArray('.reveal').forEach(el => {
+    gsap.from(el, { y: 40, opacity: 0, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
+  });
+  gsap.to(camera.position, { z: 4.1, scrollTrigger: { trigger: '#phone', start: 'top bottom', end: 'bottom top', scrub: 1.5 } });
+
+  fetch('https://github.com')
+    .then(r => r.json())
+    .then(repos => {
+      if (!Array.isArray(repos) || !repos.length) return;
+      const grid = document.getElementById('ghGrid');
+      grid.innerHTML = '';
+      repos.forEach(repo => {
+        const card = document.createElement('a');
+        card.href = repo.html_url;
+        card.target = '_blank';
+        card.className = 'glass-card tilt-card';
+        card.style.textDecoration = 'none';
+        const tags = document.createElement('div');
+        tags.className = 'tag-row';
+        const t1 = document.createElement('span'); t1.className = 'tag orange'; t1.textContent = repo.language || 'Code';
+        const t2 = document.createElement('span'); t2.className = 'tag green'; t2.textContent = '★ ' + repo.stargazers_count;
+        tags.append(t1, t2);
+        const h3 = document.createElement('h3'); h3.textContent = repo.name;
+        const desc = document.createElement('p'); desc.textContent = repo.description || 'Репозиторий L3sha1337 на GitHub';
+        card.append(tags, h3, desc);
+        grid.appendChild(card);
+      });
+    }).catch(() => {});
+
+  const clock = new THREE.Clock();
+  function animate() {
+    const t = clock.getElapsedTime();
+    for (let i = 0; i < activePos.count; i++) {
+      const ix = i * 3, iy = i * 3 + 1, iz = i * 3 + 2;
+      const ox = activeOrig[ix], oy = activeOrig[iy], oz = activeOrig[iz];
+      const wave = Math.sin(ox * 3.2 + t * 2.6) * Math.cos(oy * 3.2 + t * 2.1) * spikeAmp;
+      activePos.array[ix] = ox + ox * wave; activePos.array[iy] = oy + oy * wave; activePos.array[iz] = oz + oz * wave;
+    }
+    activePos.needsUpdate = true;
+    mesh.rotation.y += 0.006 * spinSpeed;
+    mesh.rotation.x += (mouseY * 0.55 - mesh.rotation.x) * 0.05;
+    mesh.rotation.z += (-mouseX * 0.55 - mesh.rotation.z) * 0.05;
+    rings[0].rotation.x += 0.012 * spinSpeed; rings[0].rotation.y += 0.008 * spinSpeed;
+    rings[1].rotation.y -= 0.014 * spinSpeed; rings[1].rotation.z += 0.009 * spinSpeed;
+    rings[2].rotation.x -= 0.01 * spinSpeed; rings[2].rotation.z -= 0.012 * spinSpeed;
+    sats.rotation.y -= 0.008 * spinSpeed;
+    particles.rotation.y += 0.0015 * partSpeed;
+    composer.render();
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+  });
+</script>
+</body>
+</html>
